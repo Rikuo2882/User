@@ -113,7 +113,11 @@
 // ════════════════════════════════════════════════════════════
 const DEFAULT_GAS_URL='';
 
-const SK='dp-stocks-v4',HK='dp-hist-v2',PK='dp-proxy-url',RK='dp-usdjpy';
+// ページ（リポジトリ）ごとにデータを分離するため、保存キーにURLパスを含める
+const PAGE_PATH=location.pathname.replace(/index\.html$/,'');
+const SK='dp-stocks-v4:'+PAGE_PATH, HK='dp-hist-v2:'+PAGE_PATH;
+const LEGACY_SK='dp-stocks-v4', LEGACY_HK='dp-hist-v2';
+const PK='dp-proxy-url',RK='dp-usdjpy';
 const COLORS=['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#06b6d4','#84cc16','#f97316','#6366f1','#14b8a6','#e11d48'];
 
 const DEF_STOCKS=[
@@ -135,6 +139,20 @@ function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 
 function migrateOldData(){
   if(localStorage.getItem(SK))return;
+  // 旧方式（ページ共有）の保存データが見つかった場合は引き継ぎを確認
+  const leg=localStorage.getItem(LEGACY_SK);
+  if(leg){
+    if(confirm('このブラウザに保存された既存のポートフォリオデータが見つかりました。\nこのページで引き継いで表示しますか？\n\n※友人配布用に新しく作ったページの場合は「キャンセル」を押すと、デモデータで始まります（既存データは消えません）')){
+      localStorage.setItem(SK,leg);
+      const lh=localStorage.getItem(LEGACY_HK);
+      if(lh)localStorage.setItem(HK,lh);
+      setTimeout(()=>{try{showToast('✓ 既存データを引き継ぎました')}catch(e){}},500);
+    }else{
+      localStorage.setItem(SK,JSON.stringify(DEF_STOCKS));
+      localStorage.setItem(HK,JSON.stringify(DEF_HIST));
+    }
+    return;
+  }
   const oldStockKeys=['dividend-portfolio-v3','dividend-portfolio-v2','dividend-portfolio-v1'];
   let oldStocks=null;
   for(const k of oldStockKeys){const s=localStorage.getItem(k);if(s){try{oldStocks=JSON.parse(s);break}catch(e){}}}
